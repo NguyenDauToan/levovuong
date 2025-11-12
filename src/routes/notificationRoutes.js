@@ -15,13 +15,13 @@ const router = express.Router();
 router.get("/", verifyToken, getNotifications);
 
 // Admin tạo thông báo
-router.post("/", verifyToken, verifyRole(["admin"]), createNotification);
+router.post("/", verifyToken, verifyRole(["admin","teacher"]), createNotification);
 
 // Đánh dấu tất cả đã đọc
 router.put("/mark-all-read", verifyToken, markAllRead);
 
 // Xóa 1 thông báo
 router.delete("/:id", verifyToken, deleteNotification);
-router.get("/admin", verifyToken, verifyRole(["admin"]), getAllNotificationsAdmin);
+router.get("/admin", verifyToken, verifyRole(["admin","teacher"]), getAllNotificationsAdmin);
 
 export default router;
