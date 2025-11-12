@@ -4,9 +4,34 @@ import fs from "fs";
 
 export const getDocuments = async (req, res) => {
   try {
-    const docs = await Document.find({ userId: req.user._id }).sort({ createdAt: -1 });
+    const userId = req.user?.id || req.user?._id;
+    const docs = await Document.find({ userId })
+      .sort({ createdAt: -1 })
+      .populate("uploadedBy", "name email role"); // <-- thêm
     res.json(docs);
   } catch (err) {
+    console.error("getDocuments error:", err);
+    res.status(500).json({ message: err.message });
+  }
+};
+export const getDocumentsGrouped = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const docs = await Document.find({ userId })
+      .sort({ createdAt: -1 })
+      .populate("uploadedBy", "_id name email role");
+
+    const mine = [];
+    const fromTeachers = [];
+
+    for (const d of docs) {
+      const up = d.uploadedBy;
+      if (!up || String(up._id) === String(userId)) mine.push(d);
+      else fromTeachers.push(d); // có thể thêm điều kiện role/type nếu cần
+    }
+    res.json({ mine, fromTeachers, total: docs.length });
+  } catch (err) {
+    console.error("getDocumentsGrouped error:", err);
     res.status(500).json({ message: err.message });
   }
 };
@@ -17,7 +42,7 @@ export const uploadDocument = async (req, res) => {
     if (!file) return res.status(400).json({ message: "Không có file được tải lên" });
 
     const doc = new Document({
-      userId: req.user._id,
+      userId: req.user.id,                    // <-- đổi _id -> id
       name: req.body.name || file.originalname,
       type: req.body.type || "Khác",
       fileUrl: `/uploads/${file.filename}`,
@@ -44,19 +69,24 @@ export const getDocumentById = async (req, res) => {
 
 export const downloadDocument = async (req, res) => {
   try {
-    const doc = await Document.findById(req.params.id);
+    const doc = await Document.findById(req.params.id).lean();
     if (!doc) return res.status(404).json({ message: "Không tìm thấy tài liệu" });
 
-    const filePath = path.join("uploads", path.basename(doc.fileUrl));
-    if (!fs.existsSync(filePath))
-      return res.status(404).json({ message: "File không tồn tại" });
+    // fileUrl lưu dạng: "/uploads/xxx" hoặc "/uploads/teacher/xxx"
+    const relPath = String(doc.fileUrl || "").replace(/^\//, ""); // bỏ leading slash
+    const filePath = path.join(process.cwd(), relPath);
 
-    res.download(filePath);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "File không tồn tại" });
+    }
+
+    // tên tải xuống mặc định
+    const downloadName = doc.name || path.basename(filePath);
+    return res.download(filePath, downloadName);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    return res.status(500).json({ message: err.message });
   }
 };
-
 export const updateDocumentStatus = async (req, res) => {
   try {
     const { status, statusText } = req.body;

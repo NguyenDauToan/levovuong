@@ -3,48 +3,57 @@ import express from "express";
 import { verifyToken } from "../middleware/auth.js";
 import Document from "../models/documentModel.js";
 import User from "../models/user.js";
-import Notification from "../models/notificationModel.js"; // import Notification
+import Notification from "../models/notificationModel.js";
 
 const router = express.Router();
 
-// GET /api/dashboard
+// tùy chọn: tắt etag để tránh 304
+router.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 router.get("/", verifyToken, async (req, res) => {
   try {
-    const userId = req.user._id;
-    console.log("Dashboard request from user:", userId);
+    const userId = req.user?.id || req.user?._id;   // <-- sửa ở đây
+    const role = req.user?.role;
+    if (!userId) return res.status(401).json({ message: "Unauthenticated" });
+    // --------- thống kê ----------
+    let totalDocs = 0, pendingDocs = 0, approvedDocs = 0, rejectedDocs = 0;
 
-    // Thống kê tài liệu
-    const totalDocs = await Document.countDocuments({ userId });
-    const pendingDocs = await Document.countDocuments({ userId, status: "pending" });
-    const approvedDocs = await Document.countDocuments({ userId, status: "approved" });
-    const rejectedDocs = await Document.countDocuments({ userId, status: "rejected" });
-    console.log({ totalDocs, pendingDocs, approvedDocs, rejectedDocs });
+    if (role === "teacher") {
+      // GV: thống kê theo tài liệu do GV gửi
+      totalDocs    = await Document.countDocuments({ uploadedBy: userId });
+      pendingDocs  = await Document.countDocuments({ uploadedBy: userId, status: "pending" });
+      approvedDocs = await Document.countDocuments({ uploadedBy: userId, status: "approved" });
+      rejectedDocs = await Document.countDocuments({ uploadedBy: userId, status: "rejected" });
+    } else {
+      // SV/Admin: thống kê theo tài liệu của user
+      totalDocs    = await Document.countDocuments({ userId });
+      pendingDocs  = await Document.countDocuments({ userId, status: "pending" });
+      approvedDocs = await Document.countDocuments({ userId, status: "approved" });
+      rejectedDocs = await Document.countDocuments({ userId, status: "rejected" });
+    }
 
-    // Lấy thông tin user
     const user = await User.findById(userId).select(
       "-password -__v -createdAt -updatedAt"
     );
-    console.log("User info:", user);
 
-    // Lấy thông báo của user, mới nhất 5 thông báo
-    const notifications = (await Notification.find({ userId: userId })
-    .sort({ createdAt: -1 })
-    .limit(5))
-    .map(n => ({
-      _id: n._id,
-      title: n.title,
-      content: n.content || "",
-      createdAt: n.createdAt,
-      userIds: n.userId ? [{ 
-          _id: n.userId._id || n.userId, 
-          name: n.userId.name || "Người dùng", 
-          email: n.userId.email || "" 
-      }] : [], // map từ userId thành userIds array
-    }));
-    console.log("Mapped notifications:", notifications);
+    const notifications = (await Notification.find({ userId })
+      .sort({ createdAt: -1 })
+      .limit(5))
+      .map(n => ({
+        _id: n._id,
+        title: n.title,
+        content: n.content || "",
+        createdAt: n.createdAt,
+        userIds: n.userId ? [{
+          _id: n.userId._id || n.userId,
+          name: n.userId.name || "Người dùng",
+          email: n.userId.email || ""
+        }] : [],
+      }));
 
-
-    // Tiến độ học tập (có thể thay bằng dữ liệu thật từ user nếu có)
     const studyProgress = {
       creditsCompleted: 12,
       totalCredits: 30,
@@ -54,15 +63,10 @@ router.get("/", verifyToken, async (req, res) => {
     };
 
     res.json({
-      stats: {
-        totalDocs,
-        pendingDocs,
-        approvedDocs,
-        rejectedDocs,
-      },
+      stats: { totalDocs, pendingDocs, approvedDocs, rejectedDocs },
       user,
       studyProgress,
-      notifications, // thêm notifications vào response
+      notifications,
     });
   } catch (err) {
     console.error("Dashboard error:", err);

@@ -7,6 +7,7 @@ import {
   downloadDocument,
   updateDocumentStatus,
   deleteDocument,
+  getDocumentsGrouped,
 } from "../controllers/documentController.js";
 import { verifyToken } from "../middleware/auth.js";
 
@@ -27,6 +28,7 @@ const upload = multer({
 });
 
 // Routes
+router.get("/grouped", verifyToken, getDocumentsGrouped);
 router.get("/", verifyToken, getDocuments);
 router.post("/", verifyToken, upload.single("file"), uploadDocument);
 router.get("/:id", verifyToken, getDocumentById);

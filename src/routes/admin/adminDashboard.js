@@ -9,7 +9,7 @@ const router = express.Router();
 
 // GET /api/admin/dashboard
 // Chỉ admin mới được phép
-router.get("/", verifyToken, verifyRole(["admin"]), async (req, res) => {
+router.get("/", verifyToken, verifyRole(["admin","teacher"]), async (req, res) => {
   try {
     // Thống kê tài liệu toàn hệ thống
     const totalDocs = await Document.countDocuments();

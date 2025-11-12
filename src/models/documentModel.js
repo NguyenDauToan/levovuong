@@ -7,6 +7,9 @@ const documentSchema = new mongoose.Schema(
     type: { type: String },
     fileUrl: { type: String, required: true },
     uploadDate: { type: Date, default: Date.now },
+    // models/documentModel.js
+    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],

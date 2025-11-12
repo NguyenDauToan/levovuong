@@ -4,9 +4,9 @@ import Notification from "../models/notificationModel.js";
 // User lấy danh sách thông báo
 export const getNotifications = async (req, res) => {
   try {
-    const notifications = await Notification.find({ userId: req.user._id }).sort({
-      createdAt: -1,
-    });
+    const userId = req.user?.id || req.user?._id;
+    const notifications = await Notification.find({ userId })
+      .sort({ createdAt: -1 });
     res.json(notifications);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -38,7 +38,8 @@ export const createNotification = async (req, res) => {
 // User đánh dấu tất cả đã đọc
 export const markAllRead = async (req, res) => {
   try {
-    await Notification.updateMany({ userId: req.user._id, unread: true }, { unread: false });
+    const userId = req.user?.id || req.user?._id;
+    await Notification.updateMany({ userId, unread: true }, { unread: false });
     res.json({ message: "Đã đánh dấu tất cả đã đọc" });
   } catch (err) {
     res.status(500).json({ message: err.message });

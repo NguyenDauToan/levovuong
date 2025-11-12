@@ -20,7 +20,7 @@ import dashboardRoutes from "./src/routes/dashboard.js";
 import adminStudentRoutes from "./src/routes/admin/student.js";
 import adminDocumentRoutes from "./src/routes/admin/document.js";
 import adminDashboardRoutes from "./src/routes/admin/adminDashboard.js";
-
+import adminTeacherRoutes from "./src/routes/admin/teacher.js";
 dotenv.config();
 
 // ---------- Connect Database ----------
@@ -40,7 +40,11 @@ app.use(cors({ origin: "*", credentials: true }));
 import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
+app.disable("etag");
+app.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 // ---------- Routes ----------
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
@@ -50,6 +54,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin/students", adminStudentRoutes);
 app.use("/api/admin/documents", adminDocumentRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
+app.use("/api/admin/teachers", adminTeacherRoutes);
 
 // ---------- Start server ----------
 const PORT = process.env.PORT || 3000;
@@ -59,11 +64,4 @@ server.listen(PORT, () => {
   console.log(`[server] Listening on http://localhost:${PORT}`);
 });
 
-// ---------- Graceful shutdown ----------
-process.on("SIGINT", () => {
-  console.log("[server] Shutting down...");
-  mongoose.connection.close(false, () => {
-    console.log("[mongo] Connection closed.");
-    process.exit(0);
-  });
-});
+

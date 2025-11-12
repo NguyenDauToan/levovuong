@@ -1,4 +1,7 @@
+// models/user.js
 import mongoose from "mongoose";
+
+const ROLES = ["student", "teacher", "admin"];
 
 const userSchema = new mongoose.Schema(
   {
@@ -7,33 +10,37 @@ const userSchema = new mongoose.Schema(
     password: { type: String },
     avatar: { type: String },
 
-    // Personal info
+    // Thông tin chung
     studentId: { type: String },
     dob: { type: Date },
     gender: { type: String },
     nationality: { type: String },
 
-    // Contact
     phone: { type: String },
     permanentAddress: { type: String },
     temporaryAddress: { type: String },
 
-    // Academic info
     program: { type: String },
     major: { type: String },
     course: { type: String },
     advisor: { type: String },
 
-    // Education background
     bachelor: { type: String },
     bachelorYear: { type: String },
     bachelorGPA: { type: String },
     englishLevel: { type: String },
 
-    role: { type: String, default: "student" },
+    // Thông tin giảng viên
+    title: { type: String },       // Tiến sĩ, PGS.TS., ...
+    department: { type: String },  // Khoa/Bộ môn
+    initials: { type: String },    // PTD
+
+    role: { type: String, enum: ROLES, default: "student" },
     isActive: { type: Boolean, default: true },
+    lastActive: { type: Date },
   },
   { timestamps: true }
 );
 
 export default mongoose.model("User", userSchema);
+export { ROLES };
